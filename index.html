@@ -39,11 +39,12 @@
     #gameTable th:nth-child(3), #gameTable td:nth-child(3) { width: 30%; }
     #gameTable th:nth-child(4), #gameTable td:nth-child(4) { width: 15%; text-align: center; }
 
-    #jokiHistoryTable th:nth-child(1), #jokiHistoryTable td:nth-child(1) { width: 13%; text-align: center; }
-    #jokiHistoryTable th:nth-child(2), #jokiHistoryTable td:nth-child(2) { width: 22%; }
-    #jokiHistoryTable th:nth-child(3), #jokiHistoryTable td:nth-child(3) { width: 32%; }
-    #jokiHistoryTable th:nth-child(4), #jokiHistoryTable td:nth-child(4) { width: 18%; text-align: center; }
-    #jokiHistoryTable th:nth-child(5), #jokiHistoryTable td:nth-child(5) { width: 15%; text-align: center; }
+    #jokiHistoryTable th:nth-child(1), #jokiHistoryTable td:nth-child(1) { width: 12%; text-align: center; }
+    #jokiHistoryTable th:nth-child(2), #jokiHistoryTable td:nth-child(2) { width: 20%; }
+    #jokiHistoryTable th:nth-child(3), #jokiHistoryTable td:nth-child(3) { width: 26%; }
+    #jokiHistoryTable th:nth-child(4), #jokiHistoryTable td:nth-child(4) { width: 15%; text-align: center; }
+    #jokiHistoryTable th:nth-child(5), #jokiHistoryTable td:nth-child(5) { width: 12%; text-align: center; }
+    #jokiHistoryTable th:nth-child(6), #jokiHistoryTable td:nth-child(6) { width: 15%; text-align: center; }
 
     th { background-color: #1a1a2e; color: white; font-size: 14px; letter-spacing: 0.5px; }
     td { font-size: 14px; line-height: 1.5; }
@@ -322,6 +323,7 @@
             <th>Service / Task</th>
             <th>Fee / Payment</th>
             <th>Status</th>
+            <th>Proof</th>
           </tr>
         </thead>
         <tbody id="jokiTableBody"></tbody>
@@ -364,6 +366,12 @@
   const JOKI_API_URL = "https://sheetdb.io/api/v1/ly0kpmonvf4ii?sheet=Sheet2";
 
   const JOKI_HISTORY = [];
+
+  const YT_CONFIG = {
+    apiKey: "AIzaSyARPTkguUfyIghWHr81lhVR8sU6MI1-eOk",
+    channelId: "UCVifvscpsdxwTWRXXnWsjYQ",
+    cacheTtlMs: 5 * 60 * 1000
+  };
 
   const dataTable = document.getElementById('dataTable');
   const loading = document.getElementById('loading');
@@ -420,7 +428,7 @@
     document.getElementById('joki-count').textContent = String(list.length);
 
     if (!list.length) {
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#6b7280;">No order history yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#6b7280;">No order history yet.</td></tr>';
       return;
     }
 
@@ -432,6 +440,12 @@
       const statusRaw = String(item.status || 'Done').trim();
       const statusClass = /done|selesai|complete/i.test(statusRaw) ? 'done' : 'progress';
 
+      const rawProof = item['proof of payment'] ?? item.proofOfPayment ?? item.proof ?? '';
+      const proofLink = normalizeLink(rawProof);
+      const proofCell = proofLink
+        ? `<a href="${escapeHtml(proofLink)}" target="_blank" rel="noopener noreferrer">View Proof</a>`
+        : '-';
+
       return `
         <tr>
           <td style="text-align:center;">${date}</td>
@@ -439,6 +453,7 @@
           <td>${task}</td>
           <td style="text-align:center;">${payment}</td>
           <td style="text-align:center;"><span class="status-pill ${statusClass}">${escapeHtml(statusRaw)}</span></td>
+          <td style="text-align:center;">${proofCell}</td>
         </tr>
       `;
     }).join('');
