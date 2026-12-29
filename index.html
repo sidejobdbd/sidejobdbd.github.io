@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>DeBuDDi — Game Data & Partnership</title>
+  <title>DeBuDDi — Partnership & Rate Card</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 20px; color: #333; }
@@ -132,34 +132,15 @@
 
 <div class="container">
   <div class="top-bar">
-    <h2 id="pageTitle">Game Data & Payment</h2>
+    <h2 id="pageTitle">Partnership & Rate Card</h2>
     <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="games" onclick="switchTab('games')">Game Data & Payment</button>
-      <button class="tab-btn" data-tab="partnership" onclick="switchTab('partnership')">Partnership & Rate Card</button>
+      <button class="tab-btn active" data-tab="partnership" onclick="switchTab('partnership')">Partnership & Rate Card</button>
+      <button class="tab-btn" data-tab="games" onclick="switchTab('games')">Game Data & Payment</button>
     </div>
   </div>
 
-  <!-- TAB 1: EXISTING SHEETDB DASHBOARD -->
-  <div id="tab-games" class="tab-panel">
-    <div id="loading">Loading Data...</div>
-
-    <div class="table-responsive">
-      <table id="gameTable">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Name & Game Link</th>
-            <th>Payment</th>
-            <th>Video Link</th>
-          </tr>
-        </thead>
-        <tbody id="dataTable"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <!-- TAB 2: PARTNERSHIP, RATE CARD & REAL-TIME PUBLIC YOUTUBE ANALYTICS -->
-  <div id="tab-partnership" class="tab-panel" style="display: none;">
+  <!-- TAB 1 (DEFAULT): PARTNERSHIP, RATE CARD & REAL-TIME PUBLIC YOUTUBE ANALYTICS -->
+  <div id="tab-partnership" class="tab-panel">
     <div class="media-kit-banner">
       <div>
         <h3>DeBuDDi — Creator Media Kit & Partnership</h3>
@@ -229,7 +210,7 @@
             <td>IDR 55.000 / $3</td>
           </tr>
           <tr>
-            <td><strong>Livestrean</strong></td>
+            <td><strong>Livestream</strong></td>
             <td>Sponsored segment per livestream</td>
             <td>IDR 30.000 / $1.63</td>
           </tr>
@@ -241,8 +222,27 @@
     </p>
 
     <div class="cta-row">
-      <a class="btn-cta" href="gwbid224@gmail.com">Business Email</a>
+      <a class="btn-cta" href="mailto:gwbid224@gmail.com?subject=DeBuDDi%20YouTube%20Partnership">Business Email</a>
       <a class="btn-cta secondary" href="https://debuddi.github.io/" target="_blank" rel="noopener noreferrer">Tutorial Haikyu!! Game Hub</a>
+    </div>
+  </div>
+
+  <!-- TAB 2: EXISTING SHEETDB DASHBOARD -->
+  <div id="tab-games" class="tab-panel" style="display: none;">
+    <div id="loading">Loading Data...</div>
+
+    <div class="table-responsive">
+      <table id="gameTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Name & Game Link</th>
+            <th>Payment</th>
+            <th>Video Link</th>
+          </tr>
+        </thead>
+        <tbody id="dataTable"></tbody>
+      </table>
     </div>
   </div>
 </div>
@@ -250,21 +250,20 @@
 <script>
   const API_URL = "https://sheetdb.io/api/v1/ly0kpmonvf4ii";
 
-  // Isi dua nilai ini untuk mengaktifkan analytics publik real-time
   const YT_CONFIG = {
-    apiKey: "AIzaSyARPTkguUfyIghWHr81lhVR8sU6MI1-eOk",        // Google Cloud Console -> YouTube Data API v3 (batasi HTTP referrer ke https://sidejobdbd.github.io/*)
-    channelId: "UCVifvscpsdxwTWRXXnWsjYQ",     // Channel ID DeBuDDi (diawali UC...)
+    apiKey: "AIzaSyARPTkguUfyIghWHr81lhVR8sU6MI1-eOk",
+    channelId: "UCVifvscpsdxwTWRXXnWsjYQ",
     cacheTtlMs: 5 * 60 * 1000
   };
 
   const dataTable = document.getElementById('dataTable');
   const loading = document.getElementById('loading');
-  let ytLoadedOnce = false;
+  let gamesLoadedOnce = false;
 
   document.addEventListener('DOMContentLoaded', () => {
-    loadData();
     const initialTab = new URLSearchParams(window.location.search).get('tab');
-    if (initialTab === 'partnership') switchTab('partnership');
+    const startTab = initialTab === 'games' ? 'games' : 'partnership';
+    switchTab(startTab);
   });
 
   function switchTab(tabName) {
@@ -279,9 +278,11 @@
       btn.classList.toggle('active', btn.dataset.tab === tabName);
     });
 
-    if (!isGames && !ytLoadedOnce) {
-      ytLoadedOnce = true;
+    if (!isGames) {
       loadYouTubeAnalytics(false);
+    } else if (!gamesLoadedOnce) {
+      gamesLoadedOnce = true;
+      loadData();
     }
   }
 
