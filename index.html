@@ -296,7 +296,7 @@
           <tr>
             <td><strong>Daily Maintenance</strong></td>
             <td>Login, daily quests, stamina spend, and claim rewards</td>
-            <td>IDR 15.000 / day (negotiable)</td>
+            <td>IDR 10.000 / day (negotiable)</td>
           </tr>
           <tr>
             <td><strong>Event / Story Clear</strong></td>
@@ -361,24 +361,9 @@
 
   // Opsional: jika nanti punya SheetDB khusus riwayat joki, isi link-nya di sini.
   // Kalau dikosongkan, website akan menampilkan daftar manual JOKI_HISTORY di bawah.
-  const JOKI_API_URL = "";
+  const JOKI_API_URL = "https://sheetdb.io/api/v1/ly0kpmonvf4ii?sheet=Sheet2";
 
-  const JOKI_HISTORY = [
-    {
-      date: "Dec 2026",
-      game: "Haikyu!! Touch the Dream (JP)",
-      task: "Daily maintenance & event grind",
-      payment: "IDR 30.000",
-      status: "Done"
-    }
-    // Tambahkan baris baru di sini dengan format yang sama
-  ];
-
-  const YT_CONFIG = {
-    apiKey: "AIzaSyARPTkguUfyIghWHr81lhVR8sU6MI1-eOk",
-    channelId: "UCVifvscpsdxwTWRXXnWsjYQ",
-    cacheTtlMs: 5 * 60 * 1000
-  };
+  const JOKI_HISTORY = [];
 
   const dataTable = document.getElementById('dataTable');
   const loading = document.getElementById('loading');
