@@ -409,4 +409,273 @@
 <script>
   const API_URL = "https://sheetdb.io/api/v1/ly0kpmonvf4ii";
 
-  // Opsional: jika nanti punya SheetDB khusus riwayat joki, isi link-nya
+  // Opsional: jika nanti punya SheetDB khusus riwayat joki, isi link-nya di sini.
+  // Kalau dikosongkan, website akan menampilkan daftar manual JOKI_HISTORY di bawah.
+  const JOKI_API_URL = "https://sheetdb.io/api/v1/ly0kpmonvf4ii?sheet=Sheet2";
+
+  const JOKI_HISTORY = [];
+
+  const YT_CONFIG = {
+    apiKey: "AIzaSyARPTkguUfyIghWHr81lhVR8sU6MI1-eOk",
+    channelId: "UCVifvscpsdxwTWRXXnWsjYQ",
+    cacheTtlMs: 5 * 60 * 1000
+  };
+
+  const dataTable = document.getElementById('dataTable');
+  const loading = document.getElementById('loading');
+  let gamesLoadedOnce = false;
+  let jokiLoadedOnce = false;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const initialTab = new URLSearchParams(window.location.search).get('tab');
+    const allowed = new Set(['partnership', 'joki', 'games']);
+    switchTab(allowed.has(initialTab) ? initialTab : 'partnership');
+  });
+
+  function switchTab(tabName) {
+    document.getElementById('tab-partnership').style.display = tabName === 'partnership' ? 'block' : 'none';
+    document.getElementById('tab-joki').style.display = tabName === 'joki' ? 'block' : 'none';
+    document.getElementById('tab-games').style.display = tabName === 'games' ? 'block' : 'none';
+
+    const titles = {
+      partnership: 'Partnership & Rate Card',
+      joki: 'Joki / Pilot Service',
+      games: 'Game Data & Payment'
+    };
+    document.getElementById('pageTitle').textContent = titles[tabName] || 'Partnership & Rate Card';
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+
+    if (tabName === 'partnership') {
+      loadYouTubeAnalytics(false);
+    } else if (tabName === 'joki' && !jokiLoadedOnce) {
+      jokiLoadedOnce = true;
+      loadJokiHistory();
+    } else if (tabName === 'games' && !gamesLoadedOnce) {
+      gamesLoadedOnce = true;
+      loadData();
+    }
+  }
+
+  function loadJokiHistory() {
+    if (JOKI_API_URL) {
+      fetch(JOKI_API_URL)
+        .then(res => res.json())
+        .then(data => renderJokiRows(data))
+        .catch(() => renderJokiRows(JOKI_HISTORY));
+      return;
+    }
+    renderJokiRows(JOKI_HISTORY);
+  }
+
+  function renderJokiRows(rows) {
+    const tbody = document.getElementById('jokiTableBody');
+    const list = Array.isArray(rows) ? rows : [];
+    document.getElementById('joki-count').textContent = String(list.length);
+
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#6b7280;">No order history yet.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = list.map(item => {
+      const date = escapeHtml(item.date || item.tanggal || '-');
+      const game = escapeHtml(item.game || item.name || '-');
+      const task = escapeHtml(item.task || item.service || item.pekerjaan || '-');
+      const payment = escapeHtml(item.payment || item.fee || item.pembayaran || '-');
+      const statusRaw = String(item.status || 'Done').trim();
+      const statusClass = /done|selesai|complete/i.test(statusRaw) ? 'done' : 'progress';
+
+      const rawProof = item['proof of payment'] ?? item.proofOfPayment ?? item.proof ?? '';
+      const proofLink = normalizeLink(rawProof);
+      const proofCell = proofLink
+        ? `<a href="${escapeHtml(proofLink)}" target="_blank" rel="noopener noreferrer">View Proof</a>`
+        : '-';
+
+      return `
+        <tr>
+          <td style="text-align:center;">${date}</td>
+          <td><strong>${game}</strong></td>
+          <td>${task}</td>
+          <td style="text-align:center;">${payment}</td>
+          <td style="text-align:center;"><span class="status-pill ${statusClass}">${escapeHtml(statusRaw)}</span></td>
+          <td style="text-align:center;">${proofCell}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function loadData() {
+    loading.style.display = 'block';
+    dataTable.innerHTML = '';
+
+    fetch(API_URL)
+      .then(res => res.json())
+      .then(data => {
+        loading.style.display = 'none';
+        data.forEach(item => renderRow(item));
+      })
+      .catch(error => {
+        loading.style.display = 'none';
+        console.error('Error:', error);
+      });
+  }
+
+  const NO_LINK_TOKENS = new Set(['-', '.', 'not yet', 'n/a', 'na', 'none', '']);
+
+  function normalizeLink(raw) {
+    if (!raw && raw !== 0) return '';
+    let s = String(raw).trim();
+    if (!s) return '';
+
+    const low = s.toLowerCase();
+    if (NO_LINK_TOKENS.has(low)) return '';
+
+    if (s.startsWith('www.')) s = 'https://' + s;
+    if (/^youtu\.be\//i.test(s)) s = 'https://' + s;
+    if (!/^https?:\/\//i.test(s)) return '';
+
+    try {
+      const u = new URL(s);
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      return u.toString();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderRow(item) {
+    const tr = document.createElement('tr');
+
+    const date = escapeHtml(item.date || item.tanggal || '');
+    const name = escapeHtml(item.name || item.nama || '');
+    const payment = escapeHtml(item.payment || item.pembayaran || '');
+
+    const rawLink = item['video link'] ?? item.videoLink ?? item['link video'] ?? item.linkVideo ?? item.link ?? '';
+    const link = normalizeLink(rawLink);
+
+    const linkCell = link
+      ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">Watch Video</a>`
+      : '-';
+
+    tr.innerHTML = `
+      <td style="text-align: center;">${date}</td>
+      <td>${name}</td>
+      <td>${payment}</td>
+      <td style="text-align: center;">${linkCell}</td>
+    `;
+    dataTable.appendChild(tr);
+  }
+
+  async function loadYouTubeAnalytics(forceRefresh) {
+    const statusEl = document.getElementById('yt-status');
+    const updatedEl = document.getElementById('yt-updated');
+
+    if (!YT_CONFIG.apiKey || !YT_CONFIG.channelId) {
+      statusEl.textContent = 'API Key Needed';
+      updatedEl.textContent = 'Set YT_CONFIG in script';
+      return;
+    }
+
+    const cacheKey = `yt_cache_${YT_CONFIG.channelId}`;
+    if (!forceRefresh) {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (Date.now() - parsed.ts < YT_CONFIG.cacheTtlMs) {
+            renderYouTubeData(parsed.payload, true);
+            return;
+          }
+        } catch (_) {}
+      }
+    }
+
+    statusEl.textContent = 'Syncing...';
+
+    try {
+      const chUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&id=${encodeURIComponent(YT_CONFIG.channelId)}&key=${encodeURIComponent(YT_CONFIG.apiKey)}`;
+      const chRes = await fetch(chUrl);
+      const chJson = await chRes.json();
+      const channel = chJson.items && chJson.items[0];
+      if (!channel) throw new Error('Channel not found');
+
+      const uploadsPlaylistId = channel.contentDetails?.relatedPlaylists?.uploads;
+      let recentVideos = [];
+
+      if (uploadsPlaylistId) {
+        const plUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(uploadsPlaylistId)}&maxResults=3&key=${encodeURIComponent(YT_CONFIG.apiKey)}`;
+        const plRes = await fetch(plUrl);
+        const plJson = await plRes.json();
+        const videoIds = (plJson.items || [])
+          .map(i => i.snippet?.resourceId?.videoId)
+          .filter(Boolean);
+
+        if (videoIds.length) {
+          const vidUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${videoIds.join(',')}&key=${encodeURIComponent(YT_CONFIG.apiKey)}`;
+          const vidRes = await fetch(vidUrl);
+          const vidJson = await vidRes.json();
+          recentVideos = (vidJson.items || []).map(v => ({
+            id: v.id,
+            title: v.snippet?.title || 'Untitled',
+            views: Number(v.statistics?.viewCount || 0)
+          }));
+        }
+      }
+
+      const payload = {
+        subs: Number(channel.statistics?.subscriberCount || 0),
+        views: Number(channel.statistics?.viewCount || 0),
+        videos: Number(channel.statistics?.videoCount || 0),
+        recentVideos
+      };
+
+      sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), payload }));
+      renderYouTubeData(payload, false);
+    } catch (err) {
+      console.error(err);
+      statusEl.textContent = 'Sync Failed';
+      updatedEl.textContent = 'Check API key / referrer';
+    }
+  }
+
+  function renderYouTubeData(payload, fromCache) {
+    const avgViews = payload.recentVideos.length
+      ? Math.round(payload.recentVideos.reduce((acc, v) => acc + v.views, 0) / payload.recentVideos.length)
+      : 0;
+
+    document.getElementById('yt-subs').textContent = payload.subs.toLocaleString('en-US');
+    document.getElementById('yt-views').textContent = payload.views.toLocaleString('en-US');
+    document.getElementById('yt-videos').textContent = payload.videos.toLocaleString('en-US');
+    document.getElementById('yt-avg').textContent = avgViews ? avgViews.toLocaleString('en-US') : '-';
+
+    document.getElementById('yt-status').textContent = fromCache ? 'Cached (5m)' : 'Live Synced';
+    document.getElementById('yt-updated').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+
+    const container = document.getElementById('recentVideos');
+    if (!payload.recentVideos.length) return;
+
+    container.innerHTML = payload.recentVideos.map(v => `
+      <div class="video-card">
+        <div class="title">${escapeHtml(v.title)}</div>
+        <div class="views">${v.views.toLocaleString('en-US')} views</div>
+        <a href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+      </div>
+    `).join('');
+  }
+</script>
+
+</body>
+</html>
