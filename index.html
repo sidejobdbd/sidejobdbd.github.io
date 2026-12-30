@@ -382,7 +382,6 @@
   </div>
 
   <!-- TAB 3: COMMUNITY DISCORD SERVER -->
-  <!-- TAB 3: COMMUNITY DISCORD SERVER -->
   <div id="tab-discord" class="tab-panel" style="display: none;">
     <div class="media-kit-banner">
       <div>
@@ -463,10 +462,10 @@
   </div>
 </div>
 
-<div class="ticker-wrap" aria-label="Announcements">
-  <div class="ticker-track">
-    <div class="ticker-item">DeBuDDi Partnership Open • Rates from IDR 30K ($1.63) • Safe Manual Android &amp; PC Joki • <a href="mailto:gwbid224@gmail.com">gwbid224@gmail.com</a></div>
-    <div class="ticker-item" aria-hidden="true">DeBuDDi Partnership Open • Rates from IDR 30K ($1.63) • Safe Manual Android &amp; PC Joki • <a href="mailto:gwbid224@gmail.com">gwbid224@gmail.com</a></div>
+<div class="ticker-wrap" aria-label="Supporters & Donors">
+  <div class="ticker-track" id="donorTickerTrack">
+    <div class="ticker-item">🙏 Supporters: Loading... • </div>
+    <div class="ticker-item" aria-hidden="true">🙏 Supporters: Loading... • </div>
   </div>
 </div>
 
@@ -478,6 +477,13 @@
   const JOKI_API_URL = "https://sheetdb.io/api/v1/ly0kpmonvf4ii?sheet=Sheet2";
 
   const JOKI_HISTORY = [];
+
+  // SheetDB khusus tab support (hanya menampilkan nama donatur di ticker bawah)
+  const DONOR_API_URL = "https://sheetdb.io/api/v1/ly0kpmonvf4ii?sheet=support";
+
+  const DONOR_FALLBACK = [
+    { nama: "Terima kasih atas dukungan kalian" }
+  ];
 
   // Isi inviteUrl dengan link invite server Discord DeBuDDi.
   // Isi serverId (opsional) jika Server Widget Discord diaktifkan untuk jumlah online real-time.
@@ -504,10 +510,40 @@
     const normalizedDc = normalizeLink(DISCORD_CONFIG.inviteUrl);
     if (dcLink && normalizedDc) dcLink.href = normalizedDc;
 
+    loadDonorTicker();
+
     const initialTab = new URLSearchParams(window.location.search).get('tab');
     const allowed = new Set(['partnership', 'joki', 'discord', 'games']);
     switchTab(allowed.has(initialTab) ? initialTab : 'partnership');
   });
+
+  function loadDonorTicker() {
+    if (!DONOR_API_URL) {
+      renderDonorTicker(DONOR_FALLBACK);
+      return;
+    }
+    fetch(DONOR_API_URL)
+      .then(res => res.json())
+      .then(data => renderDonorTicker(Array.isArray(data) && data.length ? data : DONOR_FALLBACK))
+      .catch(() => renderDonorTicker(DONOR_FALLBACK));
+  }
+
+  function renderDonorTicker(rows) {
+    const track = document.getElementById('donorTickerTrack');
+    if (!track) return;
+
+    const names = (Array.isArray(rows) ? rows : [])
+      .map(item => escapeHtml(item.nama || item.name || '').trim())
+      .filter(Boolean);
+
+    const listText = names.length ? names.join(' • ') : 'Terima kasih atas dukungan kalian';
+    const fullText = `🙏 Supporters: ${listText} • `;
+
+    track.innerHTML = `
+      <div class="ticker-item">${fullText}</div>
+      <div class="ticker-item" aria-hidden="true">${fullText}</div>
+    `;
+  }
 
   function switchTab(tabName) {
     document.getElementById('tab-partnership').style.display = tabName === 'partnership' ? 'block' : 'none';
