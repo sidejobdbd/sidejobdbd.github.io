@@ -56,7 +56,7 @@
 
     #loading { text-align: center; display: none; margin: 15px 0; font-weight: bold; color: #555; }
 
-    /* Banner & Cards (Partnership + Joki) */
+    /* Banner & Cards (Partnership + Joki + Discord) */
     .media-kit-banner {
       background: #1a1a2e;
       color: #fff;
@@ -72,6 +72,7 @@
     .media-kit-banner p { color: #d1d5db; font-size: 14px; margin-top: 4px; }
     .badge { background: #2563eb; color: #fff; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
     .badge.green { background: #16a34a; }
+    .badge.discord { background: #5865f2; }
 
     .status-pill {
       display: inline-block;
@@ -135,6 +136,7 @@
       font-weight: 600;
     }
     .btn-cta.secondary { background: #2563eb; }
+    .btn-cta.discord { background: #5865f2; }
 
     .refresh-btn {
       border: 1px solid #cbd5e1;
@@ -197,6 +199,7 @@
     <div class="tabs" role="tablist">
       <button class="tab-btn active" data-tab="partnership" onclick="switchTab('partnership')">Partnership & Rate Card</button>
       <button class="tab-btn" data-tab="joki" onclick="switchTab('joki')">Joki / Pilot Service</button>
+      <button class="tab-btn" data-tab="discord" onclick="switchTab('discord')">Discord Community</button>
       <button class="tab-btn" data-tab="games" onclick="switchTab('games')">Game Data & Payment</button>
     </div>
   </div>
@@ -379,7 +382,68 @@
     </div>
   </div>
 
-  <!-- TAB 3: EXISTING SHEETDB DASHBOARD -->
+  <!-- TAB 3: COMMUNITY DISCORD SERVER -->
+  <div id="tab-discord" class="tab-panel" style="display: none;">
+    <div class="media-kit-banner">
+      <div>
+        <h3>DeBuDDi — Community Discord Server</h3>
+        <p>Lineup guides, patch/translation notes, gacha & F2P discussions, joki tickets, and partnership DMs</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span class="badge discord" id="dc-status">Community Hub</span>
+        <button class="refresh-btn" onclick="loadDiscordWidget(true)">Refresh Server</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <h4>Online Members</h4>
+        <div class="value" id="dc-online">-</div>
+        <div class="meta" id="dc-meta">Enable Server Widget for live count</div>
+      </div>
+      <div class="stat-card">
+        <h4>Focus</h4>
+        <div class="value" style="font-size: 20px;">F2P & Guides</div>
+        <div class="meta">Haikyu!!, anime RPGs & emulators</div>
+      </div>
+      <div class="stat-card">
+        <h4>Services</h4>
+        <div class="value" style="font-size: 20px;">Promo & Joki</div>
+        <div class="meta">Direct coordination & proof updates</div>
+      </div>
+      <div class="stat-card">
+        <h4>Language</h4>
+        <div class="value" style="font-size: 20px;">ID / EN</div>
+        <div class="meta">Friendly & active community</div>
+      </div>
+    </div>
+
+    <h3 class="section-title">What You Can Find Inside</h3>
+    <div class="recent-videos">
+      <div class="video-card">
+        <div class="title">Guides & Lineup Sharing</div>
+        <div class="views">Diskusi tim, *reroll*, *patch* bahasa, dan *setup* MuMu Player 12.</div>
+      </div>
+      <div class="video-card">
+        <div class="title">Joki & Progress Tickets</div>
+        <div class="views">Koordinasi *daily maintenance*, *event clear*, dan *update screenshot*.</div>
+      </div>
+      <div class="video-card">
+        <div class="title">Partnership & Announcements</div>
+        <div class="views">Info jadwal *livestream*, *upload* baru, dan kontak langsung *campaign*.</div>
+      </div>
+    </div>
+
+    <div class="cta-row">
+      <a class="btn-cta discord" id="dc-invite-link" href="https://discord.com" target="_blank" rel="noopener noreferrer">Join Discord Server</a>
+      <a class="btn-cta" href="mailto:gwbid224@gmail.com?subject=DeBuDDi%20Discord%20%2F%20Partnership">Business Email</a>
+    </div>
+    <p class="note">
+      *Isi <code>https://discord.com/invite/Dn83fJSk75</code> di script dengan link invite server kamu. Jika Server Widget di Discord diaktifkan, jumlah member online akan tersinkron otomatis.
+    </p>
+  </div>
+
+  <!-- TAB 4: EXISTING SHEETDB DASHBOARD -->
   <div id="tab-games" class="tab-panel" style="display: none;">
     <div id="loading">Loading Data...</div>
 
@@ -415,6 +479,14 @@
 
   const JOKI_HISTORY = [];
 
+  // Isi inviteUrl dengan link invite server Discord DeBuDDi.
+  // Isi serverId (opsional) jika Server Widget Discord diaktifkan untuk jumlah online real-time.
+  const DISCORD_CONFIG = {
+    inviteUrl: "https://discord.com",
+    serverId: "",
+    cacheTtlMs: 5 * 60 * 1000
+  };
+
   const YT_CONFIG = {
     apiKey: "AIzaSyARPTkguUfyIghWHr81lhVR8sU6MI1-eOk",
     channelId: "UCVifvscpsdxwTWRXXnWsjYQ",
@@ -425,21 +497,28 @@
   const loading = document.getElementById('loading');
   let gamesLoadedOnce = false;
   let jokiLoadedOnce = false;
+  let discordLoadedOnce = false;
 
   document.addEventListener('DOMContentLoaded', () => {
+    const dcLink = document.getElementById('dc-invite-link');
+    const normalizedDc = normalizeLink(DISCORD_CONFIG.inviteUrl);
+    if (dcLink && normalizedDc) dcLink.href = normalizedDc;
+
     const initialTab = new URLSearchParams(window.location.search).get('tab');
-    const allowed = new Set(['partnership', 'joki', 'games']);
+    const allowed = new Set(['partnership', 'joki', 'discord', 'games']);
     switchTab(allowed.has(initialTab) ? initialTab : 'partnership');
   });
 
   function switchTab(tabName) {
     document.getElementById('tab-partnership').style.display = tabName === 'partnership' ? 'block' : 'none';
     document.getElementById('tab-joki').style.display = tabName === 'joki' ? 'block' : 'none';
+    document.getElementById('tab-discord').style.display = tabName === 'discord' ? 'block' : 'none';
     document.getElementById('tab-games').style.display = tabName === 'games' ? 'block' : 'none';
 
     const titles = {
       partnership: 'Partnership & Rate Card',
       joki: 'Joki / Pilot Service',
+      discord: 'Discord Community',
       games: 'Game Data & Payment'
     };
     document.getElementById('pageTitle').textContent = titles[tabName] || 'Partnership & Rate Card';
@@ -453,10 +532,67 @@
     } else if (tabName === 'joki' && !jokiLoadedOnce) {
       jokiLoadedOnce = true;
       loadJokiHistory();
+    } else if (tabName === 'discord' && !discordLoadedOnce) {
+      discordLoadedOnce = true;
+      loadDiscordWidget(false);
     } else if (tabName === 'games' && !gamesLoadedOnce) {
       gamesLoadedOnce = true;
       loadData();
     }
+  }
+
+  async function loadDiscordWidget(forceRefresh) {
+    const statusEl = document.getElementById('dc-status');
+    const onlineEl = document.getElementById('dc-online');
+    const metaEl = document.getElementById('dc-meta');
+    const inviteEl = document.getElementById('dc-invite-link');
+
+    if (!DISCORD_CONFIG.serverId) {
+      statusEl.textContent = 'Invite Ready';
+      metaEl.textContent = 'Set DISCORD_CONFIG.serverId for live online count';
+      return;
+    }
+
+    const cacheKey = `dc_cache_${DISCORD_CONFIG.serverId}`;
+    if (!forceRefresh) {
+      const cached = sessionStorage.getItem(cacheKey);
+      if (cached) {
+        try {
+          const parsed = JSON.parse(cached);
+          if (Date.now() - parsed.ts < DISCORD_CONFIG.cacheTtlMs) {
+            renderDiscordData(parsed.payload, true);
+            return;
+          }
+        } catch (_) {}
+      }
+    }
+
+    statusEl.textContent = 'Syncing...';
+
+    try {
+      const res = await fetch(`https://discord.com/api/guilds/${encodeURIComponent(DISCORD_CONFIG.serverId)}/widget.json`);
+      if (!res.ok) throw new Error('Widget disabled or invalid server ID');
+      const json = await res.json();
+
+      const payload = {
+        presenceCount: Number(json.presence_count || 0),
+        instantInvite: normalizeLink(json.instant_invite || '')
+      };
+
+      if (payload.instantInvite && inviteEl) inviteEl.href = payload.instantInvite;
+      sessionStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), payload }));
+      renderDiscordData(payload, false);
+    } catch (_) {
+      statusEl.textContent = 'Widget Off';
+      onlineEl.textContent = '-';
+      metaEl.textContent = 'Use invite button above';
+    }
+  }
+
+  function renderDiscordData(payload, fromCache) {
+    document.getElementById('dc-online').textContent = payload.presenceCount.toLocaleString('en-US');
+    document.getElementById('dc-status').textContent = fromCache ? 'Cached (5m)' : 'Live Widget';
+    document.getElementById('dc-meta').textContent = 'Updated: ' + new Date().toLocaleTimeString();
   }
 
   function loadJokiHistory() {
